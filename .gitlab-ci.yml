@@ -32,6 +32,7 @@ cache:
     - export ARM_ACCESS_TOKEN=$(jq -r '.accessToken' token.json)
     - export ARM_SUBSCRIPTION_ID=$(jq -r '.subscription' token.json)
     - export ARM_TENANT_ID=$(jq -r '.tenant' token.json)
+    - az login
     - echo "✓ Azure authentication configured successfully"
 
 terraform-plan:
