@@ -24,6 +24,7 @@ cache:
 
 .auth_azure: &auth_azure
   before_script:
+    - cd ${CI_PROJECT_DIR}
     # Download secure file from GitLab Secure Files using installer script
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     # Verify the file was downloaded
