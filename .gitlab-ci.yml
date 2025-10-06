@@ -30,6 +30,7 @@ plan:
   tags:
     - azure-vm-cuong
   script:
+    - terraform destroy -auto-approve
     - terraform init
     - terraform plan -out=tfplan
     - echo "📋 Terraform plan created. Please review before applying."
