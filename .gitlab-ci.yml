@@ -36,7 +36,14 @@ plan:
   artifacts:
     paths:
       - tfplan
+      - .terraform.lock.hcl
+      - .terraform/
     expire_in: 1 day
+  cache:
+    key: terraform-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .terraform/
+      - .terraform.lock.hcl
 
 apply:
   <<: *setup_azure_creds
@@ -55,3 +62,9 @@ apply:
     - terraform apply -auto-approve tfplan
     - echo "✅ Infrastructure deployment completed!"
   when: manual
+  cache:
+    key: terraform-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .terraform/
+      - .terraform.lock.hcl
+    policy: pull
