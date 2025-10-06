@@ -1,26 +1,8 @@
-# Terraform CI/CD Pipeline
-# Plan job runs on every push
-# Apply job only runs when you push a tag named "apply"
-#
-# Setup in GitLab:
-# 1. Go to Settings > CI/CD > Secure Files
-# 2. Upload token.json as a secure file
-#
-# To trigger apply:
-#   git tag apply
-#   git push origin apply
-
 stages:
   - terraform
 
 variables:
   TF_STATE_NAME: default
-  SECURE_FILES_DOWNLOAD_PATH: '.'
-
-# Cache Terraform plugins between jobs
-cache:
-  paths:
-    - .terraform
 
 auth_azure:
   stage: terraform
@@ -40,6 +22,7 @@ provision:
     name: production
   script:
     - terraform init
+    - az account get-access-token
     # - terraform plan -out=tfplan
     - terraform apply
   allow_failure: false
