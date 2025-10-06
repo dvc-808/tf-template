@@ -33,26 +33,52 @@ output "container_registry_login_server" {
   description = "The login server URL for the Container Registry"
 }
 
-output "container_registry_admin_username" {
-  value       = azurerm_container_registry.acr.admin_username
-  description = "The admin username for the Container Registry"
-  sensitive   = true
+output "key_vault_secrets" {
+  value = {
+    for key, secret in azurerm_key_vault_secret.secrets : key => {
+      id   = secret.id
+      name = secret.name
+    }
+  }
+  description = "Map of all Key Vault secrets with their IDs and names"
 }
 
-output "container_registry_admin_password" {
-  value       = azurerm_container_registry.acr.admin_password
-  description = "The admin password for the Container Registry"
-  sensitive   = true
+output "container_registry_admin_username_secret_id" {
+  value       = azurerm_key_vault_secret.secrets["acr-admin-username"].id
+  description = "Key Vault secret ID for ACR admin username"
 }
 
-output "storage_account_primary_connection_string" {
-  value       = azurerm_storage_account.storage.primary_connection_string
-  description = "The primary connection string for the Storage Account"
-  sensitive   = true
+output "container_registry_admin_username_secret_name" {
+  value       = azurerm_key_vault_secret.secrets["acr-admin-username"].name
+  description = "Key Vault secret name for ACR admin username"
 }
 
-output "storage_account_primary_access_key" {
-  value       = azurerm_storage_account.storage.primary_access_key
-  description = "The primary access key for the Storage Account"
-  sensitive   = true
+output "container_registry_admin_password_secret_id" {
+  value       = azurerm_key_vault_secret.secrets["acr-admin-password"].id
+  description = "Key Vault secret ID for ACR admin password"
+}
+
+output "container_registry_admin_password_secret_name" {
+  value       = azurerm_key_vault_secret.secrets["acr-admin-password"].name
+  description = "Key Vault secret name for ACR admin password"
+}
+
+output "storage_account_connection_string_secret_id" {
+  value       = azurerm_key_vault_secret.secrets["storage-primary-connection-string"].id
+  description = "Key Vault secret ID for Storage Account connection string"
+}
+
+output "storage_account_connection_string_secret_name" {
+  value       = azurerm_key_vault_secret.secrets["storage-primary-connection-string"].name
+  description = "Key Vault secret name for Storage Account connection string"
+}
+
+output "storage_account_access_key_secret_id" {
+  value       = azurerm_key_vault_secret.secrets["storage-primary-access-key"].id
+  description = "Key Vault secret ID for Storage Account access key"
+}
+
+output "storage_account_access_key_secret_name" {
+  value       = azurerm_key_vault_secret.secrets["storage-primary-access-key"].name
+  description = "Key Vault secret name for Storage Account access key"
 }

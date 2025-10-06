@@ -32,15 +32,11 @@ plan:
   script:
     - terraform init
     - terraform plan -out=tfplan
-    - terraform show -no-color tfplan > tfplan.txt
     - echo "📋 Terraform plan created. Please review before applying."
   artifacts:
     paths:
       - tfplan
-      - tfplan.txt
     expire_in: 1 day
-    reports:
-      terraform: tfplan.txt
 
 apply:
   <<: *setup_azure_creds
@@ -60,4 +56,3 @@ apply:
     - terraform apply -auto-approve tfplan
     - echo "✅ Infrastructure deployment completed!"
   when: manual
-  allow_failure: false

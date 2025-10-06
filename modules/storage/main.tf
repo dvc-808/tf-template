@@ -69,3 +69,36 @@ resource "azurerm_storage_account" "storage" {
     bypass         = ["AzureServices"]
   }
 }
+
+# Define secrets to store in Key Vault
+locals {
+  kv_secrets = {
+    "acr-admin-username" = {
+      value = azurerm_container_registry.acr.admin_username
+    }
+    "acr-admin-password" = {
+      value = azurerm_container_registry.acr.admin_password
+    }
+    "storage-primary-connection-string" = {
+      value = azurerm_storage_account.storage.primary_connection_string
+    }
+    "storage-primary-access-key" = {
+      value = azurerm_storage_account.storage.primary_access_key
+    }
+  }
+}
+
+# Store all secrets in Key Vault using for_each
+resource "azurerm_key_vault_secret" "secrets" {
+  for_each = local.kv_secrets
+
+  name         = each.key
+  value        = each.value.value
+  key_vault_id = azurerm_key_vault.kv.id
+
+  depends_on = [
+    azurerm_key_vault.kv,
+    azurerm_container_registry.acr,
+    azurerm_storage_account.storage
+  ]
+}
