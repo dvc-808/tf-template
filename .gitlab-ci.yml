@@ -27,15 +27,7 @@ auth_azure:
   tags:
     - azure-vm-cuong
   script:
-    # Download secure file from GitLab Secure Files using installer script
-    # - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    # Verify the file was downloaded
-    # - ls -la token.json
-    # Extract and export Azure credentials from token.json using jq
-    # - export ARM_ACCESS_TOKEN=$(jq -r '.accessToken' token.json)
-    # - export ARM_SUBSCRIPTION_ID=$(jq -r '.subscription' token.json)
-    # - export ARM_TENANT_ID=$(jq -r '.tenant' token.json)
-    - az login
+    - az account get-access-token || az login
     - echo "✓ Azure authentication configured successfully"
 
 provision:
@@ -50,5 +42,4 @@ provision:
     - terraform init
     # - terraform plan -out=tfplan
     - terraform apply
-  when: manual
   allow_failure: false
