@@ -22,8 +22,11 @@ cache:
   paths:
     - .terraform
 
-.auth_azure: &auth_azure
-  before_script:
+auth_azure:
+  stage: terraform
+  tags:
+    - azure-vm-cuong
+  script:
     # Download secure file from GitLab Secure Files using installer script
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     # Verify the file was downloaded
@@ -35,11 +38,17 @@ cache:
     - az login
     - echo "✓ Azure authentication configured successfully"
 
-terraform-plan:
-  <<: *auth_azure
+provision:
+  needs:
+    - job: auth_azure
   stage: terraform
   tags:
     - azure-vm-cuong
+  environment:
+    name: production
   script:
     - terraform init
-    - terraform plan -out=tfplan
+    # - terraform plan -out=tfplan
+    - terraform apply
+  when: manual
+  allow_failure: false
