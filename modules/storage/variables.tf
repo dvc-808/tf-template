@@ -1,0 +1,60 @@
+variable "resource_group_name" {
+  type = string
+  default = "CuongDV47-Intern-Devops"
+}
+
+variable "location" {
+  type = string
+  default = "southeastasia"
+}
+
+variable "key_vault_config" {
+  type = object({
+    name                       = string
+    sku_name                   = string
+    soft_delete_retention_days = number
+    purge_protection_enabled   = bool
+  })
+  default = {
+    name                       = "kv-dvcdangcapvippro"
+    sku_name                   = "standard"
+    soft_delete_retention_days = 7
+    purge_protection_enabled   = false
+  }
+}
+
+variable "container_registry_config" {
+  type = object({
+    name                          = string
+    sku                           = string
+    admin_enabled                 = bool
+    public_network_access_enabled = bool
+  })
+  default = {
+    name                            = "crdvc"
+    sku                             = "Premium"
+    admin_enabled                   = false
+    public_network_access_enabled   = false
+  }
+}
+
+variable "storage_account_config" {
+  type = object({
+    name                          = string
+    account_tier                  = string
+    account_replication_type      = string
+    account_kind                  = string
+  })
+  default = {
+    name                          = "sadvcpoc"
+    account_tier                  = "Standard"
+    account_replication_type      = "LRS"
+    account_kind                  = "BlobStorage"
+  }
+}
+
+variable "workload_identity_principal_id" {
+  type        = string
+  description = "The principal ID of the workload identity for Key Vault access policy"
+  default     = ""
+}

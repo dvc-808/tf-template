@@ -1,7 +1,11 @@
 data "azurerm_client_config" "current" {}
-data "azurerm_virtual_machine" "testvm" {
-  name                = "vm-az-cuong-tep"
-  resource_group_name = var.resource_group_name
+locals {
+  # Map private endpoint keys to their resource IDs
+  resource_ids = {
+    "keyvault" = var.key_vault_id
+    "storage"  = var.storage_account_id
+    "acr"      = var.container_registry_id
+  }
 }
 
 resource "azurerm_network_security_group" "nsg" {
@@ -16,6 +20,7 @@ resource "azurerm_virtual_network" "vnet" {
   location            = var.location
   name                = var.vnet_config.name
   address_space       = var.vnet_config.address_space
+  
 
   dynamic "subnet" {
     for_each = var.subnets_config
@@ -27,64 +32,40 @@ resource "azurerm_virtual_network" "vnet" {
   }
 }
 
-# Key Vault resource
-resource "azurerm_key_vault" "kv" {
-  name                       = "kv-dvcdangcapvippro"
-  location                   = var.location
-  resource_group_name        = var.resource_group_name
-  tenant_id                  = data.azurerm_client_config.current.tenant_id
-  sku_name                  = "standard"
-  soft_delete_retention_days = 7
-  purge_protection_enabled   = false
-  public_network_access_enabled = false
-
-  access_policy {
-    tenant_id = data.azurerm_client_config.current.tenant_id
-    object_id = data.azurerm_virtual_machine.testvm.identity[0].principal_id
-
-    secret_permissions = [
-      "Get", "List", "Delete", "Set"
-    ]
-  }
-
-  network_acls {
-    default_action = "Deny"
-    bypass         = "AzureServices"
-  }
-}
-
-
-resource "azurerm_private_endpoint" "kv_pe" {
-  name                = "pe-kv-dev-sea-001"
+# Private Endpoints
+resource "azurerm_private_endpoint" "pe" {
+  for_each            = var.private_endpoints_config
+  name                = each.value.name
   location            = var.location
   resource_group_name = var.resource_group_name
-  subnet_id          = "${azurerm_virtual_network.vnet.id}/subnets/${var.subnets_config["pve"].name}"
-
+  subnet_id           = "${azurerm_virtual_network.vnet.id}/subnets/${var.subnets_config["pve"].name}"
+  
   private_service_connection {
-    name                           = "psc-kv-dev-sea-001"
-    private_connection_resource_id = azurerm_key_vault.kv.id
+    name                           = each.value.private_service_connection_name
+    private_connection_resource_id = local.resource_ids[each.key]
     is_manual_connection          = false
-    subresource_names             = ["vault"]
+    subresource_names             = each.value.subresource_names
   }
 
   private_dns_zone_group {
     name                 = "privatednszonegroup"
-    private_dns_zone_ids = [azurerm_private_dns_zone.kv_zone.id]
+    private_dns_zone_ids = [azurerm_private_dns_zone.dns_zone[each.key].id]
   }
 }
 
-# Private DNS zone for Key Vault
-resource "azurerm_private_dns_zone" "kv_zone" {
-  name                = "privatelink.vaultcore.azure.net"
+# Private DNS Zones
+resource "azurerm_private_dns_zone" "dns_zone" {
+  for_each            = var.private_endpoints_config
+  name                = each.value.dns_zone_name
   resource_group_name = var.resource_group_name
 }
 
-# Link the private DNS zone to the VNet
-resource "azurerm_private_dns_zone_virtual_network_link" "kv_zone_link" {
-  name                  = "kvdnslink"
+# Private DNS Zone Virtual Network Links
+resource "azurerm_private_dns_zone_virtual_network_link" "dns_zone_link" {
+  for_each              = var.private_endpoints_config
+  name                  = each.value.dns_zone_link_name
   resource_group_name   = var.resource_group_name
-  private_dns_zone_name = azurerm_private_dns_zone.kv_zone.name
+  private_dns_zone_name = azurerm_private_dns_zone.dns_zone[each.key].name
   virtual_network_id    = azurerm_virtual_network.vnet.id
   registration_enabled  = false
 }
-
