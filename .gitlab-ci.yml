@@ -4,6 +4,16 @@ stages:
 variables:
   TF_STATE_NAME: default
 
+.setup_azure_creds: &setup_azure_creds
+  before_script:
+    - ACCOUNT_JSON=$(az account show --query "{sub:id, tenant:tenantId}" -o json)
+    - SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
+    - TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
+    - export ARM_SUBSCRIPTION_ID="$SUBSCRIPTION_ID"
+    - export ARM_TENANT_ID="$TENANT_ID"
+    - export ARM_USE_MSI="false"
+    - echo "✅ Azure credentials configured"
+
 auth_azure:
   stage: terraform
   tags:
@@ -12,23 +22,42 @@ auth_azure:
     - az account get-access-token || az login
     - echo "✅ Azure authentication configured successfully"
 
-provision:
+plan:
+  <<: *setup_azure_creds
   needs:
+    - job: auth_azure
+  stage: terraform
+  tags:
+    - azure-vm-cuong
+  script:
+    - terraform init
+    - terraform plan -out=tfplan
+    - terraform show -no-color tfplan > tfplan.txt
+    - echo "📋 Terraform plan created. Please review before applying."
+  artifacts:
+    paths:
+      - tfplan
+      - tfplan.txt
+    expire_in: 1 day
+    reports:
+      terraform: tfplan.txt
+
+apply:
+  <<: *setup_azure_creds
+  needs:
+    - job: plan
+      artifacts: true
     - job: auth_azure
   stage: terraform
   tags:
     - azure-vm-cuong
   environment:
     name: production
+    action: start
   script:
-    - ACCOUNT_JSON=$(az account show --query "{sub:id, tenant:tenantId}" -o json)
-    - SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
-    - TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
-    - export ARM_SUBSCRIPTION_ID="$SUBSCRIPTION_ID"
-    - export ARM_TENANT_ID="$TENANT_ID"
-    - export ARM_USE_MSI="false"
+    - echo "🚀 Applying Terraform changes..."
     - terraform init
-    - az account get-access-token
-    # - terraform plan -out=tfplan
-    - terraform apply
+    - terraform apply -auto-approve tfplan
+    - echo "✅ Infrastructure deployment completed!"
+  when: manual
   allow_failure: false
