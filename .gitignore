@@ -3,5 +3,5 @@ layer01-networking/
 layer02-security/
 layer03-compute/
 terraform.tfvars
-.terraform
+.terraform/
 .terraform.lock.hcl
