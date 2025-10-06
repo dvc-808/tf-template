@@ -52,7 +52,6 @@ apply:
     action: start
   script:
     - echo "🚀 Applying Terraform changes..."
-    - terraform init
     - terraform apply -auto-approve tfplan
     - echo "✅ Infrastructure deployment completed!"
   when: manual
