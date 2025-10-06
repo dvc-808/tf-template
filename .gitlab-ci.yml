@@ -22,8 +22,9 @@ terraform-plan:
   tags:
     - azure-vm-cuong
   script:
-    - terraform init
-    - terraform plan -out=tfplan
+    - echo "initializing"
+    # - terraform init
+    # - terraform plan -out=tfplan
   artifacts:
     paths:
       - ${TF_ROOT}/tfplan
@@ -36,8 +37,8 @@ terraform-apply:
   tags:
     - azure-vm-cuong
   script:
-    - terraform init
-    - echo "applied"
+    - echo "applying"
+    # - terraform init
     # - terraform apply -auto-approve tfplan
   dependencies:
     - terraform-plan
