@@ -2,6 +2,10 @@
 # Plan job runs on every push
 # Apply job only runs when you push a tag named "apply"
 #
+# Setup in GitLab:
+# 1. Go to Settings > CI/CD > Secure Files
+# 2. Upload token.json as a secure file
+#
 # To trigger apply:
 #   git tag apply
 #   git push origin apply
@@ -11,37 +15,31 @@ stages:
 
 variables:
   TF_STATE_NAME: default
+  SECURE_FILES_DOWNLOAD_PATH: ${CI_PROJECT_DIR}
 
 # Cache Terraform plugins between jobs
 cache:
   paths:
-    - ${CI_PROJECT_DIR}/.terraform
+    - .terraform
+
+.auth_azure: &auth_azure
+  secure_files:
+    - token.json
+  before_script:
+    # Verify the file was downloaded
+    - ls -la token.json
+    # Extract and export Azure credentials from token.json
+    - export ARM_ACCESS_TOKEN=$(cat token.json | grep -o '"accessToken"[[:space:]]*:[[:space:]]*"[^"]*"' | grep -o '"[^"]*"$' | tr -d '"')
+    - export ARM_SUBSCRIPTION_ID=$(cat token.json | grep -o '"subscription"[[:space:]]*:[[:space:]]*"[^"]*"' | grep -o '"[^"]*"$' | tr -d '"')
+    - export ARM_TENANT_ID=$(cat token.json | grep -o '"tenant"[[:space:]]*:[[:space:]]*"[^"]*"' | grep -o '"[^"]*"$' | tr -d '"')
+    - echo "✓ Azure authentication configured successfully"
+
 
 terraform-plan:
+  <<: *auth_azure
   stage: terraform
   tags:
     - azure-vm-cuong
   script:
-    - echo "initializing"
-    # - terraform init
-    # - terraform plan -out=tfplan
-  artifacts:
-    paths:
-      - ${TF_ROOT}/tfplan
-    expire_in: 1 week
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web"'
-
-terraform-apply:
-  stage: terraform
-  tags:
-    - azure-vm-cuong
-  script:
-    - echo "applying"
-    # - terraform init
-    # - terraform apply -auto-approve tfplan
-  dependencies:
-    - terraform-plan
-  rules:
-    - if: '$CI_COMMIT_TAG == "apply"'
-  when: manual
+    - terraform init
+    - terraform plan -out=tfplan
