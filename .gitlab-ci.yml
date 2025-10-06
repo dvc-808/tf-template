@@ -24,10 +24,14 @@ cache:
 
 .auth_azure: &auth_azure
   before_script:
-    - cd ${CI_PROJECT_DIR}
     # Download secure file from GitLab Secure Files using installer script
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    # Verify the file was downloaded
+    # Show where the file was downloaded
+    - pwd
+    - find ${CI_PROJECT_DIR} -name "token.json" -ls
+    # Copy token.json to current directory if needed
+    - if [ -f "${CI_PROJECT_DIR}/token.json" ]; then cp ${CI_PROJECT_DIR}/token.json .; fi
+    # Verify the file is accessible
     - ls -la token.json
     # Extract and export Azure credentials from token.json using jq
     - export ARM_ACCESS_TOKEN=$(jq -r '.accessToken' token.json)
