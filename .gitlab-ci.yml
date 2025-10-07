@@ -31,7 +31,7 @@ plan:
     - azure-vm-cuong
   script:
     - terraform init
-    - terraform destroy -auto-approve
+    # - terraform destroy -auto-approve
     - terraform plan -out=tfplan
     - echo "📋 Terraform plan created. Please review before applying."
   artifacts:
