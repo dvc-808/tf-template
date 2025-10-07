@@ -108,4 +108,7 @@ resource "azurerm_key_vault_secret" "secrets" {
   value        = each.value.value
   key_vault_id = azurerm_key_vault.kv.id
 
+  depends_on = [
+    azurerm_key_vault.kv  
+  ]
 }
