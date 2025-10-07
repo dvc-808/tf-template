@@ -59,6 +59,12 @@ variable "workload_identity_principal_id" {
   default     = ""
 }
 
+variable "key_vault_private_endpoint" {
+  type        = any
+  description = "The Key Vault private endpoint resource for dependency ordering"
+  default     = null
+}
+
 variable "aks_kubelet_identity_object_id" {
   type        = string
   description = "The object ID of the AKS kubelet/agent pool identity for Key Vault access policy"

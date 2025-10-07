@@ -111,6 +111,7 @@ resource "azurerm_key_vault_secret" "secrets" {
   depends_on = [
     azurerm_key_vault.kv,
     azurerm_container_registry.acr,
-    azurerm_storage_account.storage
+    azurerm_storage_account.storage,
+    var.key_vault_private_endpoint  # Ensures endpoint exists before creating secrets
   ]
 }
