@@ -50,7 +50,7 @@ resource "azurerm_key_vault" "kv" {
   sku_name                      = var.key_vault_config.sku_name
   soft_delete_retention_days    = var.key_vault_config.soft_delete_retention_days
   purge_protection_enabled      = var.key_vault_config.purge_protection_enabled
-  public_network_access_enabled = false
+  public_network_access_enabled = true
 
   # Dynamic access policies
   dynamic "access_policy" {
@@ -108,10 +108,4 @@ resource "azurerm_key_vault_secret" "secrets" {
   value        = each.value.value
   key_vault_id = azurerm_key_vault.kv.id
 
-  depends_on = [
-    azurerm_key_vault.kv,
-    azurerm_container_registry.acr,
-    azurerm_storage_account.storage,
-    var.key_vault_private_endpoint  # Ensures endpoint exists before creating secrets
-  ]
 }
