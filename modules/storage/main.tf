@@ -19,6 +19,10 @@ locals {
       object_id = var.workload_identity_principal_id
       secret_permissions = ["Get", "List"]
     }
+    aks_kubelet_identity = {
+      object_id = var.aks_kubelet_identity_object_id
+      secret_permissions = ["Get", "List"]
+    }
   }
 
   # Secrets to store in Key Vault

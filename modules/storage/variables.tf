@@ -58,3 +58,9 @@ variable "workload_identity_principal_id" {
   description = "The principal ID of the workload identity for Key Vault access policy"
   default     = ""
 }
+
+variable "aks_kubelet_identity_object_id" {
+  type        = string
+  description = "The object ID of the AKS kubelet/agent pool identity for Key Vault access policy"
+  default     = ""
+}

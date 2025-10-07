@@ -3,6 +3,7 @@ module "storage" {
   resource_group_name           = var.resource_group_name
   location                      = var.location
   workload_identity_principal_id = module.AKS.workload_identity_principal_id
+  aks_kubelet_identity_object_id  = module.AKS.kubelet_identity 
 }
 
 module "Networking" {
