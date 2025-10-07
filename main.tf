@@ -5,8 +5,6 @@ module "storage" {
   workload_identity_principal_id  = module.AKS.workload_identity_principal_id
   aks_kubelet_identity_object_id  = module.AKS.kubelet_identity
   key_vault_private_endpoint      = module.Networking.key_vault_private_endpoint_id
-  
-  depends_on = [module.Networking]
 }
 
 module "Networking" {
