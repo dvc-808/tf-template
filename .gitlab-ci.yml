@@ -32,6 +32,7 @@ plan:
   script:
     - terraform init
     # - terraform destroy -auto-approve
+    # hehe
     - terraform plan -out=tfplan
     - echo "📋 Terraform plan created. Please review before applying."
   artifacts:
