@@ -50,7 +50,7 @@ resource "azurerm_key_vault" "kv" {
   sku_name                      = var.key_vault_config.sku_name
   soft_delete_retention_days    = var.key_vault_config.soft_delete_retention_days
   purge_protection_enabled      = var.key_vault_config.purge_protection_enabled
-  public_network_access_enabled = true
+  public_network_access_enabled = false
 
   # Dynamic access policies
   dynamic "access_policy" {
