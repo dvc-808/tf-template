@@ -5,6 +5,23 @@ data "azurerm_virtual_machine" "testvm" {
 }
 
 locals {
+  # Access policies for Key Vault
+  kv_access_policies = {
+    vm_identity = {
+      object_id = data.azurerm_virtual_machine.testvm.identity[0].principal_id
+      secret_permissions = ["Get", "List", "Delete", "Set"]
+    }
+    current_user = {
+      object_id = data.azurerm_client_config.current.object_id
+      secret_permissions = ["Get", "List", "Set", "Delete", "Recover", "Backup", "Restore"]
+    }
+    workload_identity = {
+      object_id = var.workload_identity_principal_id
+      secret_permissions = ["Get", "List"]
+    }
+  }
+
+  # Secrets to store in Key Vault
   kv_secrets = {
     "acr-admin-username" = {
       value = azurerm_container_registry.acr.admin_username
@@ -31,47 +48,20 @@ resource "azurerm_key_vault" "kv" {
   purge_protection_enabled      = var.key_vault_config.purge_protection_enabled
   public_network_access_enabled = false
 
-  access_policy {
-    tenant_id = data.azurerm_client_config.current.tenant_id
-    object_id = data.azurerm_virtual_machine.testvm.identity[0].principal_id
-
-    secret_permissions = [
-      "Get", "List", "Delete", "Set"
-    ]
+  # Dynamic access policies
+  dynamic "access_policy" {
+    for_each = local.kv_access_policies
+    content {
+      tenant_id          = data.azurerm_client_config.current.tenant_id
+      object_id          = access_policy.value.object_id
+      secret_permissions = access_policy.value.secret_permissions
+    }
   }
 
   network_acls {
     default_action = "Deny"
     bypass         = "AzureServices"
   }
-}
-
-resource "azurerm_key_vault_access_policy" "user_permission" {
-  key_vault_id = azurerm_key_vault.kv.id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = data.azurerm_client_config.current.object_id
-
-  secret_permissions = [
-    "Get",
-    "List",
-    "Set",
-    "Delete",
-    "Recover",
-    "Backup",
-    "Restore"
-  ]
-}
-
-# Access policy for AKS workload identity to read secrets
-resource "azurerm_key_vault_access_policy" "workload_identity" {
-  key_vault_id = azurerm_key_vault.kv.id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = var.workload_identity_principal_id
-
-  secret_permissions = [
-    "Get",
-    "List"
-  ]
 }
 
 resource "azurerm_container_registry" "acr" {
