@@ -62,10 +62,10 @@ resource "azurerm_key_vault" "kv" {
     }
   }
 
-  # network_acls {
-  #   default_action = "Deny"
-  #   bypass         = "AzureServices"
-  # }
+  network_acls {
+    default_action = "Deny"
+    bypass         = "AzureServices"
+  }
 }
 
 resource "azurerm_container_registry" "acr" {
