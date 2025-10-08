@@ -82,3 +82,36 @@ output "storage_account_access_key_secret_name" {
   value       = azurerm_key_vault_secret.secrets["storage-primary-access-key"].name
   description = "Key Vault secret name for Storage Account access key"
 }
+
+output "acr_tokens" {
+  value = {
+    for key, token in azurerm_container_registry_token.acr_tokens : key => {
+      name      = token.name
+      id        = token.id
+      scope_map = azurerm_container_registry_scope_map.acr_scope_maps[key].name
+    }
+  }
+  description = "Map of ACR tokens with their details"
+}
+
+output "acr_token_secrets" {
+  value = {
+    for key in keys(var.acr_repositories) : key => {
+      secret_name = "acr-token-${key}"
+      secret_id   = azurerm_key_vault_secret.secrets["acr-token-${key}"].id
+      token_name  = azurerm_container_registry_token.acr_tokens[key].name
+    }
+  }
+  description = "Map of ACR token Key Vault secrets"
+}
+
+output "acr_scope_maps" {
+  value = {
+    for key, scope_map in azurerm_container_registry_scope_map.acr_scope_maps : key => {
+      name    = scope_map.name
+      id      = scope_map.id
+      actions = scope_map.actions
+    }
+  }
+  description = "Map of ACR scope maps with their details"
+}

@@ -26,7 +26,7 @@ locals {
   }
 
   # Secrets to store in Key Vault
-  kv_secrets = {
+  kv_secrets = merge({
     "acr-admin-username" = {
       value = azurerm_container_registry.acr.admin_username
     }
@@ -39,7 +39,15 @@ locals {
     "storage-primary-access-key" = {
       value = azurerm_storage_account.storage.primary_access_key
     }
-  }
+    },
+    # Add ACR token secrets dynamically
+    {
+      for key, token in azurerm_container_registry_token.acr_tokens :
+      "acr-token-${key}" => {
+        value = azurerm_container_registry_token_password.acr_token_passwords[key].password1[0].value
+      }
+    }
+  )
 }
 
 resource "azurerm_key_vault" "kv" {
@@ -82,6 +90,41 @@ resource "azurerm_container_registry" "acr" {
   }
 }
 
+# Create ACR Scope Maps for each repository (pull-only access)
+resource "azurerm_container_registry_scope_map" "acr_scope_maps" {
+  for_each = var.acr_repositories
+
+  name                    = "${each.value.name}-pull-scope"
+  container_registry_name = azurerm_container_registry.acr.name
+  resource_group_name     = var.resource_group_name
+  
+  actions = [
+    "repositories/${each.value.name}/content/read",
+    "repositories/${each.value.name}/metadata/read"
+  ]
+}
+
+# Create ACR Tokens for each scope map (no expiration)
+resource "azurerm_container_registry_token" "acr_tokens" {
+  for_each = var.acr_repositories
+
+  name                    = "${each.value.name}-pull-token"
+  container_registry_name = azurerm_container_registry.acr.name
+  resource_group_name     = var.resource_group_name
+  scope_map_id           = azurerm_container_registry_scope_map.acr_scope_maps[each.key].id
+  enabled                = true
+}
+
+
+resource "azurerm_container_registry_token_password" "acr_token_passwords" {
+  for_each = var.acr_repositories
+  container_registry_token_id = azurerm_container_registry_token.acr_tokens[each.key].id
+
+  password1 {
+
+  }
+}
+
 resource "azurerm_storage_account" "storage" {
   name                          = var.storage_account_config.name
   resource_group_name           = var.resource_group_name
@@ -96,9 +139,6 @@ resource "azurerm_storage_account" "storage" {
     bypass         = ["AzureServices"]
   }
 }
-
-# Define secrets to store in Key Vault
-
 
 # Store all secrets in Key Vault using for_each
 resource "azurerm_key_vault_secret" "secrets" {

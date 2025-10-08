@@ -70,3 +70,18 @@ variable "aks_kubelet_identity_object_id" {
   description = "The object ID of the AKS kubelet/agent pool identity for Key Vault access policy"
   default     = ""
 }
+
+variable "acr_repositories" {
+  type = map(object({
+    name = string
+  }))
+  description = "Map of ACR repositories to create"
+  default = {
+    backend = {
+      name = "storage-manager-backend"
+    }
+    frontend = {
+      name = "storage-manager-frontend"
+    }
+  }
+}
