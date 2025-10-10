@@ -11,7 +11,7 @@ resource "azurerm_kubernetes_cluster" "example" {
   default_node_pool {
     name           = "system"
     node_count     = 1
-    vm_size        = "Standard_A2_v2" 
+    vm_size        = "B2pls_v2" 
     vnet_subnet_id = var.aks_subnet_id
     max_pods       = 30       
   }
@@ -25,7 +25,7 @@ resource "azurerm_kubernetes_cluster" "example" {
     
     # Load Balancer profile for better control
     load_balancer_profile {
-      managed_outbound_ip_count = 1       
+      managed_outbound_ip_count = 1
     }
   }
 
@@ -34,14 +34,12 @@ resource "azurerm_kubernetes_cluster" "example" {
   }
 }
 
-# User Assigned Managed Identity for Workload Identity (to access Key Vault)
 resource "azurerm_user_assigned_identity" "workload_identity" {
   name                = var.workload_identity_config.identity_name
   location            = var.location
   resource_group_name = var.resource_group_name
 }
 
-# Federated Identity Credential - Links Azure Managed Identity to K8s Service Account
 resource "azurerm_federated_identity_credential" "workload_identity" {
   name                = "${var.workload_identity_config.service_account_name}-federated-credential"
   resource_group_name = var.resource_group_name

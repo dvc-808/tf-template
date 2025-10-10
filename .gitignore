@@ -1,7 +1,4 @@
 keypair/
-layer01-networking/
-layer02-security/
-layer03-compute/
-terraform.tfvars
-.terraform.lock.hcl
+*/terraform.tfvars
+*/*.terraform.lock.hcl
 token.json

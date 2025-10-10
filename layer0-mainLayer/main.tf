@@ -1,5 +1,5 @@
 module "storage" {
-  source                          = "./modules/storage"
+  source                          = "../modules/storage"
   resource_group_name             = var.resource_group_name
   location                        = var.location
   workload_identity_principal_id  = module.AKS.workload_identity_principal_id
@@ -8,7 +8,7 @@ module "storage" {
 }
 
 module "Networking" {
-  source                 = "./modules/networking"
+  source                 = "../modules/networking"
   resource_group_name    = var.resource_group_name
   location               = var.location
   key_vault_id          = module.storage.key_vault_id
@@ -20,7 +20,7 @@ module "Networking" {
 }
 
 module "AKS" {
-  source              = "./modules/AKS"
+  source              = "../modules/AKS"
   resource_group_name = var.resource_group_name
   location            = var.location
   aks_subnet_id       = module.Networking.application_subnet_id

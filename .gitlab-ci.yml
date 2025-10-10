@@ -30,6 +30,7 @@ plan:
   tags:
     - azure-vm-cuong
   script:
+    - cd layer0-mainLayer
     - terraform init
     # - terraform destroy -auto-approve
     # hehe
@@ -60,6 +61,7 @@ apply:
     name: production
     action: start
   script:
+    - cd layer0-mainLayer
     - echo "🚀 Applying Terraform changes..."
     - terraform apply -auto-approve tfplan
     - echo "✅ Infrastructure deployment completed!"
