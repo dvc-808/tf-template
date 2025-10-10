@@ -41,12 +41,7 @@ plan:
       - layer0-mainLayer/tfplan
       - layer0-mainLayer/.terraform.lock.hcl
       - layer0-mainLayer/.terraform/
-    expire_in: 1 day
-  cache:
-    key: terraform-${CI_COMMIT_REF_SLUG}
-    paths:
-      - layer0-mainLayer/tfplan
-      - layer0-mainLayer/.terraform.lock.hcl
+    expire_in: 10 minutes
 
 apply:
   <<: *setup_azure_creds
@@ -66,9 +61,3 @@ apply:
     - terraform apply -auto-approve tfplan
     - echo "✅ Infrastructure deployment completed!"
   when: manual
-  cache:
-    key: terraform-${CI_COMMIT_REF_SLUG}
-    paths:
-      - layer0-mainLayer/tfplan
-      - layer0-mainLayer/.terraform.lock.hcl
-    policy: pull
