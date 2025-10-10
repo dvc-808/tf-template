@@ -12,7 +12,7 @@ resource "azurerm_kubernetes_cluster" "example" {
     name           = "system"
     node_count     = 1
     vm_size        = "B2pls_v2" 
-    temporary_name_for_rotation="cuongpooltemp"
+    temporary_name_for_rotation="cuongtemp"
     vnet_subnet_id = var.aks_subnet_id
     max_pods       = 30       
   }
