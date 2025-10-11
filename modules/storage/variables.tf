@@ -71,6 +71,12 @@ variable "aks_kubelet_identity_object_id" {
   default     = ""
 }
 
+variable "vm_identity_principal_id" {
+  type        = string
+  description = "The principal ID of the VM's system assigned managed identity for Key Vault access policy"
+  default     = ""
+}
+
 variable "acr_repositories" {
   type = map(object({
     name = string

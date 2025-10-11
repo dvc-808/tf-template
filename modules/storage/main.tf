@@ -1,29 +1,37 @@
 data "azurerm_client_config" "current" {}
-data "azurerm_virtual_machine" "testvm" {
-  name                = "vm-az-cuong-tep"
-  resource_group_name = var.resource_group_name
-}
+# data "azurerm_virtual_machine" "testvm" {
+#   name                = "vm-az-cuong-tep"
+#   resource_group_name = var.resource_group_name
+# }
 
 locals {
   # Access policies for Key Vault
-  kv_access_policies = {
-    vm_identity = {
-      object_id = data.azurerm_virtual_machine.testvm.identity[0].principal_id
-      secret_permissions = ["Get", "List", "Delete", "Set"]
-    }
-    current_user = {
-      object_id = data.azurerm_client_config.current.object_id
-      secret_permissions = ["Get", "List", "Set", "Delete", "Recover", "Backup", "Restore"]
-    }
-    workload_identity = {
-      object_id = var.workload_identity_principal_id
-      secret_permissions = ["Get", "List"]
-    }
-    aks_kubelet_identity = {
-      object_id = var.aks_kubelet_identity_object_id
-      secret_permissions = ["Get", "List"]
-    }
-  }
+  kv_access_policies = merge(
+    {
+      current_user = {
+        object_id          = data.azurerm_client_config.current.object_id
+        secret_permissions = ["Get", "List", "Set", "Delete", "Recover", "Backup", "Restore"]
+      }
+    },
+    var.workload_identity_principal_id != "" ? {
+      workload_identity = {
+        object_id          = var.workload_identity_principal_id
+        secret_permissions = ["Get", "List"]
+      }
+    } : {},
+    var.aks_kubelet_identity_object_id != "" ? {
+      aks_kubelet_identity = {
+        object_id          = var.aks_kubelet_identity_object_id
+        secret_permissions = ["Get", "List"]
+      }
+    } : {},
+    var.vm_identity_principal_id != "" ? {
+      vm_identity = {
+        object_id          = var.vm_identity_principal_id
+        secret_permissions = ["Get", "List", "Set"]
+      }
+    } : {}
+  )
 
   # Secrets to store in Key Vault
   kv_secrets = merge({
@@ -39,7 +47,7 @@ locals {
     "storage-primary-access-key" = {
       value = azurerm_storage_account.storage.primary_access_key
     }
-    },
+    },  
     # Add ACR token secrets dynamically
     {
       for key, token in azurerm_container_registry_token.acr_tokens :
@@ -49,7 +57,6 @@ locals {
     }
   )
 }
-
 resource "azurerm_key_vault" "kv" {
   name                          = var.key_vault_config.name
   location                      = var.location

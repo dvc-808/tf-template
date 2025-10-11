@@ -13,12 +13,12 @@ output "private_endpoint_subnet_id" {
   value       = "${azurerm_virtual_network.vnet.id}/subnets/${var.subnets_config["pve"].name}"
 }
 
-output "private_endpoints" {
-  description = "Map of all private endpoints for dependency management"
-  value       = azurerm_private_endpoint.pe
+output "nsg_ids" {
+  description = "Map of Network Security Group IDs"
+  value       = { for k, v in azurerm_network_security_group.nsg : k => v.id }
 }
 
-output "key_vault_private_endpoint_id" {
-  description = "The ID of the Key Vault private endpoint"
-  value       = azurerm_private_endpoint.pe["keyvault"].id
+output "nsg_rules" {
+  description = "Map of all NSG rules created"
+  value       = azurerm_network_security_rule.nsg_rules
 }
