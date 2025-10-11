@@ -2,4 +2,4 @@ keypair/
 */terraform.tfvars
 */*.terraform.lock.hcl
 token.json
-*/.terraform
+*/.terraform/
