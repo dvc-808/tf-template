@@ -5,7 +5,7 @@ data "terraform_remote_state" "networking" {
     resource_group_name  = "CuongDV47-Intern-Devops"
     storage_account_name = "tfstatedinhvietcuong"
     container_name       = "tfstate"
-    key                  = "labazure.tfstate"
+    key                  = "layer1-networking.tfstate"
   }
 }
 

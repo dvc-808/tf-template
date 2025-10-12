@@ -32,25 +32,3 @@ output "container_registry_login_server" {
   value       = azurerm_container_registry.acr.login_server
   description = "The login server URL for the Container Registry"
 }
-
-output "acr_tokens" {
-  value = {
-    for key, token in azurerm_container_registry_token.acr_tokens : key => {
-      name      = token.name
-      id        = token.id
-      scope_map = azurerm_container_registry_scope_map.acr_scope_maps[key].name
-    }
-  }
-  description = "Map of ACR tokens with their details"
-}
-
-output "acr_scope_maps" {
-  value = {
-    for key, scope_map in azurerm_container_registry_scope_map.acr_scope_maps : key => {
-      name    = scope_map.name
-      id      = scope_map.id
-      actions = scope_map.actions
-    }
-  }
-  description = "Map of ACR scope maps with their details"
-}

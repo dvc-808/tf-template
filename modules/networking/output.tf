@@ -17,8 +17,3 @@ output "nsg_ids" {
   description = "Map of Network Security Group IDs"
   value       = { for k, v in azurerm_network_security_group.nsg : k => v.id }
 }
-
-output "nsg_rules" {
-  description = "Map of all NSG rules created"
-  value       = azurerm_network_security_rule.nsg_rules
-}

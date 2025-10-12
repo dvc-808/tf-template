@@ -8,14 +8,9 @@ output "vm_ids" {
   value       = module.utils.vm_ids
 }
 
-output "vm_identity_principal_id" {
-  description = "The principal ID of the standard VM's system assigned managed identity"
-  value       = module.utils.vm_identity_principal_id
-}
-
-output "sonarqube_vm_identity_principal_id" {
-  description = "The principal ID of the SonarQube VM's system assigned managed identity"
-  value       = module.utils.sonarqube_vm_identity_principal_id
+output "vm_identity_principal_ids" {
+  description = "Map of all VM identity principal IDs"
+  value       = module.utils.vm_identity_principal_ids
 }
 
 output "vm_private_ips" {

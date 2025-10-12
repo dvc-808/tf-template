@@ -32,13 +32,3 @@ output "container_registry_login_server" {
   value       = module.storage.container_registry_login_server
   description = "The login server URL for the Container Registry"
 }
-
-output "acr_tokens" {
-  value       = module.storage.acr_tokens
-  description = "Map of ACR tokens with their details"
-}
-
-output "acr_scope_maps" {
-  value       = module.storage.acr_scope_maps
-  description = "Map of ACR scope maps with their details"
-}

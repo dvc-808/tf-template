@@ -18,14 +18,11 @@ output "vm_ids" {
   value       = { for k, vm in azurerm_linux_virtual_machine.vms : k => vm.id }
 }
 
-output "vm_identity_principal_id" {
-  description = "The principal ID of the standard VM's system assigned managed identity"
-  value       = try(azurerm_linux_virtual_machine.vms["standard"].identity[0].principal_id, null)
-}
-
-output "sonarqube_vm_identity_principal_id" {
-  description = "The principal ID of the SonarQube VM's system assigned managed identity"
-  value       = try(azurerm_linux_virtual_machine.vms["sonarqube"].identity[0].principal_id, null)
+output "vm_identity_principal_ids" {
+  description = "Map of all VM identity principal IDs"
+  value = {
+    for k, vm in azurerm_linux_virtual_machine.vms : k => vm.identity[0].principal_id
+  }
 }
 
 output "vm_private_ips" {
