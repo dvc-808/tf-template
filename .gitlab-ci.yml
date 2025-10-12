@@ -4,7 +4,8 @@ stages:
   - layer2-storage
   - layer3-endpoints
   - layer4-compute
-  - layer5-utils
+  - layer5-secrets
+  - layer6-utils
 
 variables:
   TF_STATE_NAME: default
@@ -171,25 +172,48 @@ apply:layer4-compute:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
 
-# ==================== LAYER 5 - UTILS ====================
+# ==================== LAYER 5 - SECRETS ====================
 
-plan:layer5-utils:
+plan:layer5-secrets:
   extends: .plan_template
-  stage: layer5-utils
+  stage: layer5-secrets
   needs:
     - job: auth_azure
     - job: apply:layer4-compute
       optional: true
   variables:
-    LAYER_DIR: "Layer5-utils"
-    LAYER_NAME: "Layer5-Utils"
+    LAYER_DIR: "Layer5-Secrets"
+    LAYER_NAME: "Layer5-Secrets"
 
-apply:layer5-utils:
+apply:layer5-secrets:
   extends: .apply_template
-  stage: layer5-utils
+  stage: layer5-secrets
   needs:
-    - job: plan:layer5-utils
+    - job: plan:layer5-secrets
       artifacts: true
   variables:
-    LAYER_DIR: "Layer5-utils"
-    LAYER_NAME: "Layer5-Utils"
+    LAYER_DIR: "Layer5-Secrets"
+    LAYER_NAME: "Layer5-Secrets"
+
+# ==================== LAYER 6 - UTILS ====================
+
+plan:layer6-utils:
+  extends: .plan_template
+  stage: layer6-utils
+  needs:
+    - job: auth_azure
+    - job: apply:layer5-secrets
+      optional: true
+  variables:
+    LAYER_DIR: "Layer6-utils"
+    LAYER_NAME: "Layer6-Utils"
+
+apply:layer6-utils:
+  extends: .apply_template
+  stage: layer6-utils
+  needs:
+    - job: plan:layer6-utils
+      artifacts: true
+  variables:
+    LAYER_DIR: "Layer6-utils"
+    LAYER_NAME: "Layer6-Utils"

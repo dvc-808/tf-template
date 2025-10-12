@@ -1,4 +1,4 @@
-terraform {
+ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
@@ -10,11 +10,15 @@ terraform {
     resource_group_name  = "CuongDV47-Intern-Devops"
     storage_account_name = "tfstatedinhvietcuong"
     container_name       = "tfstate"
-    key                  = "layer3-endpoints.tfstate"
+    key                  = "layer5-secrets.tfstate"
   }
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      purge_soft_delete_on_destroy = true
+    }
+  }
 }
 

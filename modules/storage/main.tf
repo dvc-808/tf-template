@@ -32,30 +32,6 @@ locals {
       }
     } : {}
   )
-
-  # Secrets to store in Key Vault
-  kv_secrets = merge({
-    "acr-admin-username" = {
-      value = azurerm_container_registry.acr.admin_username
-    }
-    "acr-admin-password" = {
-      value = azurerm_container_registry.acr.admin_password
-    }
-    "storage-primary-connection-string" = {
-      value = azurerm_storage_account.storage.primary_connection_string
-    }
-    "storage-primary-access-key" = {
-      value = azurerm_storage_account.storage.primary_access_key
-    }
-    },  
-    # Add ACR token secrets dynamically
-    {
-      for key, token in azurerm_container_registry_token.acr_tokens :
-      "acr-token-${key}" => {
-        value = azurerm_container_registry_token_password.acr_token_passwords[key].password1[0].value
-      }
-    }
-  )
 }
 resource "azurerm_key_vault" "kv" {
   name                          = var.key_vault_config.name
@@ -151,17 +127,4 @@ resource "azurerm_storage_account" "storage" {
   }
   
   tags = var.common_tags
-}
-
-# Store all secrets in Key Vault using for_each
-resource "azurerm_key_vault_secret" "secrets" {
-  for_each = local.kv_secrets
-
-  name         = each.key
-  value        = each.value.value
-  key_vault_id = azurerm_key_vault.kv.id
-
-  depends_on = [
-    azurerm_key_vault.kv  
-  ]
 }
