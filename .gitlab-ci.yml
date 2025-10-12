@@ -80,7 +80,6 @@ auth_azure:
   rules:
     - if: '$HAS_DRIFT == "true"'
       when: manual
-    - when: never
 
 # ==================== LAYER 1 - NETWORKING ====================
 
