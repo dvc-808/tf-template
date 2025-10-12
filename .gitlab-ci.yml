@@ -21,6 +21,8 @@ before_script:
 
 # Authentication
 auth_azure:
+  before_script:
+    - echo "setting up credentials"
   stage: auth
   tags:
     - azure-vm-cuong
