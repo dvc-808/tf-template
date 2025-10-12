@@ -1,5 +1,4 @@
 stages:
-  - auth
   - layer1-networking
   - layer2-storage
   - layer3-endpoints
@@ -10,226 +9,162 @@ stages:
 variables:
   TF_STATE_NAME: default
 
-# Global before_script - runs before all jobs
+# Global before_script for Azure authentication
 before_script:
+  - az account get-access-token || az login
   - ACCOUNT_JSON=$(az account show --query "{sub:id, tenant:tenantId}" -o json)
-  - SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
-  - TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
-  - export ARM_SUBSCRIPTION_ID="$SUBSCRIPTION_ID"
-  - export ARM_TENANT_ID="$TENANT_ID"
+  - export ARM_SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
+  - export ARM_TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
   - export ARM_USE_MSI="false"
   - echo "✅ Azure credentials configured"
-
-# Authentication
-auth_azure:
-  before_script:
-    - echo "setting up credentials"
-  stage: auth
-  tags:
-    - azure-vm-cuong
-  script:
-    - az account get-access-token || az login
-    - echo "✅ Azure authentication configured successfully"
 
 # ==================== TEMPLATES ====================
 
 .plan_template:
   tags:
     - azure-vm-cuong
-  needs:
-    - job: auth_azure
   script:
     - cd ${LAYER_DIR}
     - terraform init
-    - |
-      # Run terraform plan with detailed exit code
-      # Exit code 0 = no changes, 1 = error, 2 = changes detected (drift)
-      set +e
-      terraform plan -detailed-exitcode -out=tfplan
-      EXIT_CODE=$?
-      set -e
-      
-      if [ "$EXIT_CODE" == "0" ]; then
-        echo "✅ No drift detected in ${LAYER_NAME}"
-        echo "HAS_DRIFT=false" > /drift_status.env
-      elif [ "$EXIT_CODE" == "1" ]; then
-        echo "❌ Error running terraform plan"
-        exit 1
-      elif [ "$EXIT_CODE" == "2" ]; then
-        echo "⚠️  Drift detected in ${LAYER_NAME}!"
-        echo "HAS_DRIFT=true" > /drift_status.env
-      fi
+    - terraform plan -out=tfplan
+    - echo "📋 ${LAYER_NAME} plan created"
   artifacts:
     paths:
       - ${LAYER_DIR}/tfplan
       - ${LAYER_DIR}/.terraform.lock.hcl
       - ${LAYER_DIR}/.terraform/
-    reports:
-      dotenv: /drift_status.env
-    expire_in: 15 minutes
+    expire_in: 1 hour
 
 .apply_template:
   tags:
     - azure-vm-cuong
   script:
     - cd ${LAYER_DIR}
-    - echo "🚀 Applying ${LAYER_NAME} changes to fix drift..."
+    - echo "🚀 Applying ${LAYER_NAME} changes..."
     - terraform apply -auto-approve tfplan
-    - echo "✅ ${LAYER_NAME} drift remediation completed!"
+    - echo "✅ ${LAYER_NAME} deployment completed!"
   when: manual
-  rules:
-    - if: '$HAS_DRIFT == "true"'
-      when: manual
 
 # ==================== LAYER 1 - NETWORKING ====================
 
-plan:layer1-networking:
+plan:layer1:
   extends: .plan_template
   stage: layer1-networking
-  needs:
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer1-Networking"
     LAYER_NAME: "Layer1-Networking"
-  allow_failure: false
 
-apply:layer1-networking:
+apply:layer1:
   extends: .apply_template
   stage: layer1-networking
   needs:
-    - job: plan:layer1-networking
+    - job: plan:layer1
       artifacts: true
   variables:
     LAYER_DIR: "Layer1-Networking"
     LAYER_NAME: "Layer1-Networking"
-  allow_failure: false
 
 # ==================== LAYER 2 - STORAGE ====================
 
-plan:layer2-storage:
+plan:layer2:
   extends: .plan_template
   stage: layer2-storage
   needs:
-    - job: auth_azure
-    - job: plan:layer1-networking
-    - job: apply:layer1-networking
-      optional: true
+    - job: apply:layer1
   variables:
     LAYER_DIR: "Layer2-Storage"
     LAYER_NAME: "Layer2-Storage"
 
-apply:layer2-storage:
+apply:layer2:
   extends: .apply_template
   stage: layer2-storage
   needs:
-    - job: plan:layer2-storage
+    - job: plan:layer2
       artifacts: true
-    - job: apply:layer1-networking
-      optional: true
   variables:
     LAYER_DIR: "Layer2-Storage"
     LAYER_NAME: "Layer2-Storage"
 
 # ==================== LAYER 3 - ENDPOINTS ====================
 
-plan:layer3-endpoints:
+plan:layer3:
   extends: .plan_template
   stage: layer3-endpoints
   needs:
-    - job: auth_azure
-    - job: plan:layer2-storage
-    - job: apply:layer2-storage
-      optional: true
+    - job: apply:layer2
   variables:
     LAYER_DIR: "Layer3-Endpoints"
     LAYER_NAME: "Layer3-Endpoints"
 
-apply:layer3-endpoints:
+apply:layer3:
   extends: .apply_template
   stage: layer3-endpoints
   needs:
-    - job: plan:layer3-endpoints
+    - job: plan:layer3
       artifacts: true
-    - job: apply:layer2-storage
-      optional: true
   variables:
     LAYER_DIR: "Layer3-Endpoints"
     LAYER_NAME: "Layer3-Endpoints"
 
 # ==================== LAYER 4 - COMPUTE ====================
 
-plan:layer4-compute:
+plan:layer4:
   extends: .plan_template
   stage: layer4-compute
   needs:
-    - job: auth_azure
-    - job: plan:layer3-endpoints
-    - job: apply:layer3-endpoints
-      optional: true
+    - job: apply:layer3
   variables:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
 
-apply:layer4-compute:
+apply:layer4:
   extends: .apply_template
   stage: layer4-compute
   needs:
-    - job: plan:layer4-compute
+    - job: plan:layer4
       artifacts: true
-    - job: apply:layer3-endpoints
-      optional: true
   variables:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
 
 # ==================== LAYER 5 - SECRETS ====================
 
-plan:layer5-secrets:
+plan:layer5:
   extends: .plan_template
   stage: layer5-secrets
   needs:
-    - job: auth_azure
-    - job: plan:layer4-compute
-    - job: apply:layer4-compute
-      optional: true
+    - job: apply:layer4
   variables:
     LAYER_DIR: "Layer5-Secrets"
     LAYER_NAME: "Layer5-Secrets"
 
-apply:layer5-secrets:
+apply:layer5:
   extends: .apply_template
   stage: layer5-secrets
   needs:
-    - job: plan:layer5-secrets
+    - job: plan:layer5
       artifacts: true
-    - job: apply:layer4-compute
-      optional: true
   variables:
     LAYER_DIR: "Layer5-Secrets"
     LAYER_NAME: "Layer5-Secrets"
 
 # ==================== LAYER 6 - UTILS ====================
 
-plan:layer6-utils:
+plan:layer6:
   extends: .plan_template
   stage: layer6-utils
   needs:
-    - job: auth_azure
-    - job: plan:layer5-secrets
-    - job: apply:layer5-secrets
-      optional: true
+    - job: apply:layer5
   variables:
     LAYER_DIR: "Layer6-utils"
     LAYER_NAME: "Layer6-Utils"
 
-apply:layer6-utils:
+apply:layer6:
   extends: .apply_template
   stage: layer6-utils
   needs:
-    - job: plan:layer6-utils
+    - job: plan:layer6
       artifacts: true
-    - job: apply:layer5-secrets
-      optional: true
   variables:
     LAYER_DIR: "Layer6-utils"
     LAYER_NAME: "Layer6-Utils"
