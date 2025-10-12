@@ -8,16 +8,6 @@ output "key_vault_secrets" {
   description = "Map of all Key Vault secrets with their IDs and names"
 }
 
-output "container_registry_admin_username_secret_id" {
-  value       = azurerm_key_vault_secret.secrets["acr-admin-username"].id
-  description = "Key Vault secret ID for ACR admin username"
-}
-
-output "container_registry_admin_password_secret_id" {
-  value       = azurerm_key_vault_secret.secrets["acr-admin-password"].id
-  description = "Key Vault secret ID for ACR admin password"
-}
-
 output "storage_account_connection_string_secret_id" {
   value       = azurerm_key_vault_secret.secrets["storage-primary-connection-string"].id
   description = "Key Vault secret ID for Storage Account connection string"
