@@ -20,11 +20,13 @@ variable "vnet_id" {
 
 variable "vms_config" {
   type = map(object({
-    name             = string
-    vm_size          = string
-    image_type       = string # "marketplace" or "managed_image"
-    managed_image_id = optional(string, "")
-    assign_public_ip = optional(bool, false)
+    name               = string
+    vm_size            = string
+    image_type         = string # "marketplace" or "managed_image"
+    managed_image_id   = optional(string, "")
+    assign_public_ip   = optional(bool, false)
+    enable_trusted_launch = optional(bool, false)
+    is_specialized_image  = optional(bool, false) # Set to true for specialized images
     image_reference = optional(object({
       publisher = string
       offer     = string
@@ -33,29 +35,7 @@ variable "vms_config" {
     }), null)
   }))
   description = "Configuration for all VMs"
-  default = {
-    "runner" = {
-      name             = "vm-az-cuong-tep"
-      vm_size          = "Standard_B1ls"
-      image_type       = "marketplace"
-      managed_image_id = ""
-      assign_public_ip = false
-      image_reference = {
-        publisher = "Canonical"
-        offer     = "ubuntu-24_04-lts"
-        sku       = "server"
-        version   = "latest"
-      }
-    }
-    "sonarqube" = {
-      name             = "vm-az-sonarqube"
-      vm_size          = "Standard_B2s"
-      image_type       = "managed_image"
-      managed_image_id = ""
-      assign_public_ip = true
-      image_reference  = null
-    }
-  }
+  
 }
 
 variable "nat_gateway_config" {

@@ -1,63 +1,198 @@
 stages:
-  - terraform
+  - auth
+  - layer1-networking
+  - layer2-storage
+  - layer3-endpoints
+  - layer4-compute
+  - layer5-utils
 
 variables:
   TF_STATE_NAME: default
 
-.setup_azure_creds: &setup_azure_creds
-  before_script:
-    - ACCOUNT_JSON=$(az account show --query "{sub:id, tenant:tenantId}" -o json)
-    - SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
-    - TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
-    - export ARM_SUBSCRIPTION_ID="$SUBSCRIPTION_ID"
-    - export ARM_TENANT_ID="$TENANT_ID"
-    - export ARM_USE_MSI="false"
-    - echo "✅ Azure credentials configured"
+# Global before_script - runs before all jobs
+before_script:
+  - ACCOUNT_JSON=$(az account show --query "{sub:id, tenant:tenantId}" -o json)
+  - SUBSCRIPTION_ID=$(echo "$ACCOUNT_JSON" | jq -r '.sub')
+  - TENANT_ID=$(echo "$ACCOUNT_JSON" | jq -r '.tenant')
+  - export ARM_SUBSCRIPTION_ID="$SUBSCRIPTION_ID"
+  - export ARM_TENANT_ID="$TENANT_ID"
+  - export ARM_USE_MSI="false"
+  - echo "✅ Azure credentials configured"
 
+# Authentication
 auth_azure:
-  stage: terraform
+  stage: auth
   tags:
     - azure-vm-cuong
   script:
     - az account get-access-token || az login
     - echo "✅ Azure authentication configured successfully"
 
-plan:
-  <<: *setup_azure_creds
-  needs:
-    - job: auth_azure
-  stage: terraform
+# ==================== TEMPLATES ====================
+
+.plan_template:
   tags:
     - azure-vm-cuong
+  needs:
+    - job: auth_azure
   script:
-    - cd layer0-mainLayer
+    - cd ${LAYER_DIR}
     - terraform init
-    # - terraform destroy -auto-approve
-    # hehe
     - terraform plan -out=tfplan
-    - echo "📋 Terraform plan created. Please review before applying."
+    - echo "📋 ${LAYER_NAME} plan created"
   artifacts:
     paths:
-      - layer0-mainLayer/tfplan
-      - layer0-mainLayer/.terraform.lock.hcl
-      - layer0-mainLayer/.terraform/
-    expire_in: 10 minutes
+      - ${LAYER_DIR}/tfplan
+      - ${LAYER_DIR}/.terraform.lock.hcl
+      - ${LAYER_DIR}/.terraform/
+    expire_in: 15 minutes
 
-apply:
-  <<: *setup_azure_creds
-  needs:
-    - job: plan
-      artifacts: true
-    - job: auth_azure
-  stage: terraform
+.apply_template:
   tags:
     - azure-vm-cuong
-  environment:
-    name: production
-    action: start
   script:
-    - cd layer0-mainLayer
-    - echo "🚀 Applying Terraform changes..."
+    - cd ${LAYER_DIR}
+    - echo "🚀 Applying ${LAYER_NAME} changes..."
     - terraform apply -auto-approve tfplan
-    - echo "✅ Infrastructure deployment completed!"
+    - echo "✅ ${LAYER_NAME} deployment completed!"
   when: manual
+
+# ==================== LAYER 1 - NETWORKING ====================
+
+plan:layer1-networking:
+  extends: .plan_template
+  stage: layer1-networking
+  variables:
+    LAYER_DIR: "Layer1-Networking"
+    LAYER_NAME: "Layer1-Networking"
+  rules:
+    - changes:
+        - Layer1-Networking/**/*
+        - modules/networking/**/*
+
+apply:layer1-networking:
+  extends: .apply_template
+  stage: layer1-networking
+  needs:
+    - job: plan:layer1-networking
+      artifacts: true
+    - job: auth_azure
+  variables:
+    LAYER_DIR: "Layer1-Networking"
+    LAYER_NAME: "Layer1-Networking"
+  rules:
+    - changes:
+        - Layer1-Networking/**/*
+        - modules/networking/**/*
+
+# ==================== LAYER 2 - STORAGE ====================
+
+plan:layer2-storage:
+  extends: .plan_template
+  stage: layer2-storage
+  variables:
+    LAYER_DIR: "Layer2-Storage"
+    LAYER_NAME: "Layer2-Storage"
+  rules:
+    - changes:
+        - Layer2-Storage/**/*
+        - modules/storage/**/*
+
+apply:layer2-storage:
+  extends: .apply_template
+  stage: layer2-storage
+  needs:
+    - job: plan:layer2-storage
+      artifacts: true
+    - job: auth_azure
+  variables:
+    LAYER_DIR: "Layer2-Storage"
+    LAYER_NAME: "Layer2-Storage"
+  rules:
+    - changes:
+        - Layer2-Storage/**/*
+        - modules/storage/**/*
+
+# ==================== LAYER 3 - ENDPOINTS ====================
+
+plan:layer3-endpoints:
+  extends: .plan_template
+  stage: layer3-endpoints
+  variables:
+    LAYER_DIR: "Layer3-Endpoints"
+    LAYER_NAME: "Layer3-Endpoints"
+  rules:
+    - changes:
+        - Layer3-Endpoints/**/*
+        - modules/endpoints/**/*
+
+apply:layer3-endpoints:
+  extends: .apply_template
+  stage: layer3-endpoints
+  needs:
+    - job: plan:layer3-endpoints
+      artifacts: true
+    - job: auth_azure
+  variables:
+    LAYER_DIR: "Layer3-Endpoints"
+    LAYER_NAME: "Layer3-Endpoints"
+  rules:
+    - changes:
+        - Layer3-Endpoints/**/*
+        - modules/endpoints/**/*
+
+# ==================== LAYER 4 - COMPUTE ====================
+
+plan:layer4-compute:
+  extends: .plan_template
+  stage: layer4-compute
+  variables:
+    LAYER_DIR: "Layer4-Compute"
+    LAYER_NAME: "Layer4-Compute"
+  rules:
+    - changes:
+        - Layer4-Compute/**/*
+        - modules/AKS/**/*
+
+apply:layer4-compute:
+  extends: .apply_template
+  stage: layer4-compute
+  needs:
+    - job: plan:layer4-compute
+      artifacts: true
+    - job: auth_azure
+  variables:
+    LAYER_DIR: "Layer4-Compute"
+    LAYER_NAME: "Layer4-Compute"
+  rules:
+    - changes:
+        - Layer4-Compute/**/*
+        - modules/AKS/**/*
+
+# ==================== LAYER 5 - UTILS ====================
+
+plan:layer5-utils:
+  extends: .plan_template
+  stage: layer5-utils
+  variables:
+    LAYER_DIR: "Layer5-utils"
+    LAYER_NAME: "Layer5-Utils"
+  rules:
+    - changes:
+        - Layer5-utils/**/*
+        - modules/utils/**/*
+
+apply:layer5-utils:
+  extends: .apply_template
+  stage: layer5-utils
+  needs:
+    - job: plan:layer5-utils
+      artifacts: true
+    - job: auth_azure
+  variables:
+    LAYER_DIR: "Layer5-utils"
+    LAYER_NAME: "Layer5-Utils"
+  rules:
+    - changes:
+        - Layer5-utils/**/*
+        - modules/utils/**/*

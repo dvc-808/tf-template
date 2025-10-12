@@ -102,7 +102,7 @@ resource "azurerm_network_interface_security_group_association" "vm_nic_nsg_asso
   network_security_group_id = azurerm_network_security_group.vm_nsg.id
 }
 
-# VMs with System Assigned Managed Identity and Trusted Launch
+# VMs with System Assigned Managed Identity and Optional Trusted Launch
 resource "azurerm_linux_virtual_machine" "vms" {
   for_each = {
     for k, v in var.vms_config : k => v
@@ -113,20 +113,20 @@ resource "azurerm_linux_virtual_machine" "vms" {
   location                        = var.location
   resource_group_name             = var.resource_group_name
   size                            = each.value.vm_size
+  # For specialized images, credentials are required but ignored by Azure
   admin_username                  = var.vm_admin_username
   admin_password                  = var.vm_admin_password
   disable_password_authentication = false
-  secure_boot_enabled             = true
-  vtpm_enabled                    = true
+  secure_boot_enabled             = each.value.enable_trusted_launch
+  vtpm_enabled                    = each.value.enable_trusted_launch
 
   network_interface_ids = [
     azurerm_network_interface.vm_nics[each.key].id,
   ]
 
   os_disk {
-    caching              = "ReadWrite"
-    storage_account_type = "Standard_LRS"
-    security_encryption_type = "VMGuestStateOnly"
+    caching                  = "ReadWrite"
+    storage_account_type     = "Standard_LRS"
   }
 
   # Conditional image source based on image_type
