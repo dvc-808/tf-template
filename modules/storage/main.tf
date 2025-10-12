@@ -81,6 +81,8 @@ resource "azurerm_key_vault" "kv" {
     default_action = "Deny"
     bypass         = "AzureServices"
   }
+  
+  tags = var.common_tags
 }
 
 resource "azurerm_container_registry" "acr" {
@@ -95,6 +97,8 @@ resource "azurerm_container_registry" "acr" {
   identity {
     type = "SystemAssigned"
   }
+  
+  tags = var.common_tags
 }
 
 # Create ACR Scope Maps for each repository (pull-only access)
@@ -145,6 +149,8 @@ resource "azurerm_storage_account" "storage" {
     default_action = "Deny"
     bypass         = ["AzureServices"]
   }
+  
+  tags = var.common_tags
 }
 
 # Store all secrets in Key Vault using for_each

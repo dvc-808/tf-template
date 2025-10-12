@@ -3,6 +3,8 @@ resource "azurerm_network_security_group" "nsg" {
   name                = each.value.name
   location            = var.location
   resource_group_name = var.resource_group_name
+  
+  tags = var.common_tags
 }
 
 # Network Security Rules - Created as separate resources
@@ -61,6 +63,7 @@ resource "azurerm_virtual_network" "vnet" {
   name                = var.vnet_config.name
   address_space       = var.vnet_config.address_space
   
+  tags = var.common_tags
 
   dynamic "subnet" {
     for_each = var.subnets_config

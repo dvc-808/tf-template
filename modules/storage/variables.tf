@@ -91,3 +91,21 @@ variable "acr_repositories" {
     }
   }
 }
+
+variable "common_tags" {
+  type        = map(string)
+  description = "Common tags to apply to all resources"
+  default = {
+    BU                  = "FHN.NGT"
+    Budget              = "200"
+    BusinessCriticality = "Low"
+    DataClassification  = "Public"
+    Environment         = "DEV"
+    Expiration          = "2025-10-30"
+    MonitoringEnable    = "Yes"
+    OwnerAccount        = "HungNX22@fpt.com"
+    ProjectKey          = "FHNNGTDEVOPS"
+    Region              = "Southeast Asia"
+    TicketID            = "4169990"
+  }
+}

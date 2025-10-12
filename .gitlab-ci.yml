@@ -40,13 +40,31 @@ auth_azure:
   script:
     - cd ${LAYER_DIR}
     - terraform init
-    - terraform plan -out=tfplan
-    - echo "📋 ${LAYER_NAME} plan created"
+    - |
+      # Run terraform plan with detailed exit code
+      # Exit code 0 = no changes, 1 = error, 2 = changes detected (drift)
+      set +e
+      terraform plan -detailed-exitcode -out=tfplan
+      EXIT_CODE=$?
+      set -e
+      
+      if [ "$EXIT_CODE" == "0" ]; then
+        echo "✅ No drift detected in ${LAYER_NAME}"
+        echo "HAS_DRIFT=false" > drift_status.env
+      elif [ "$EXIT_CODE" == "1" ]; then
+        echo "❌ Error running terraform plan"
+        exit 1
+      elif [ "$EXIT_CODE" == "2" ]; then
+        echo "⚠️  Drift detected in ${LAYER_NAME}!"
+        echo "HAS_DRIFT=true" > drift_status.env
+      fi
   artifacts:
     paths:
       - ${LAYER_DIR}/tfplan
       - ${LAYER_DIR}/.terraform.lock.hcl
       - ${LAYER_DIR}/.terraform/
+    reports:
+      dotenv: ${LAYER_DIR}/drift_status.env
     expire_in: 15 minutes
 
 .apply_template:
@@ -54,23 +72,25 @@ auth_azure:
     - azure-vm-cuong
   script:
     - cd ${LAYER_DIR}
-    - echo "🚀 Applying ${LAYER_NAME} changes..."
+    - echo "🚀 Applying ${LAYER_NAME} changes to fix drift..."
     - terraform apply -auto-approve tfplan
-    - echo "✅ ${LAYER_NAME} deployment completed!"
+    - echo "✅ ${LAYER_NAME} drift remediation completed!"
   when: manual
+  rules:
+    - if: '$HAS_DRIFT == "true"'
+      when: manual
+    - when: never
 
 # ==================== LAYER 1 - NETWORKING ====================
 
 plan:layer1-networking:
   extends: .plan_template
   stage: layer1-networking
+  needs:
+    - job: auth_azure
   variables:
     LAYER_DIR: "Layer1-Networking"
     LAYER_NAME: "Layer1-Networking"
-  rules:
-    - changes:
-        - Layer1-Networking/**/*
-        - modules/networking/**/*
 
 apply:layer1-networking:
   extends: .apply_template
@@ -78,27 +98,22 @@ apply:layer1-networking:
   needs:
     - job: plan:layer1-networking
       artifacts: true
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer1-Networking"
     LAYER_NAME: "Layer1-Networking"
-  rules:
-    - changes:
-        - Layer1-Networking/**/*
-        - modules/networking/**/*
 
 # ==================== LAYER 2 - STORAGE ====================
 
 plan:layer2-storage:
   extends: .plan_template
   stage: layer2-storage
+  needs:
+    - job: auth_azure
+    - job: apply:layer1-networking
+      optional: true
   variables:
     LAYER_DIR: "Layer2-Storage"
     LAYER_NAME: "Layer2-Storage"
-  rules:
-    - changes:
-        - Layer2-Storage/**/*
-        - modules/storage/**/*
 
 apply:layer2-storage:
   extends: .apply_template
@@ -106,27 +121,22 @@ apply:layer2-storage:
   needs:
     - job: plan:layer2-storage
       artifacts: true
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer2-Storage"
     LAYER_NAME: "Layer2-Storage"
-  rules:
-    - changes:
-        - Layer2-Storage/**/*
-        - modules/storage/**/*
 
 # ==================== LAYER 3 - ENDPOINTS ====================
 
 plan:layer3-endpoints:
   extends: .plan_template
   stage: layer3-endpoints
+  needs:
+    - job: auth_azure
+    - job: apply:layer2-storage
+      optional: true
   variables:
     LAYER_DIR: "Layer3-Endpoints"
     LAYER_NAME: "Layer3-Endpoints"
-  rules:
-    - changes:
-        - Layer3-Endpoints/**/*
-        - modules/endpoints/**/*
 
 apply:layer3-endpoints:
   extends: .apply_template
@@ -134,27 +144,22 @@ apply:layer3-endpoints:
   needs:
     - job: plan:layer3-endpoints
       artifacts: true
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer3-Endpoints"
     LAYER_NAME: "Layer3-Endpoints"
-  rules:
-    - changes:
-        - Layer3-Endpoints/**/*
-        - modules/endpoints/**/*
 
 # ==================== LAYER 4 - COMPUTE ====================
 
 plan:layer4-compute:
   extends: .plan_template
   stage: layer4-compute
+  needs:
+    - job: auth_azure
+    - job: apply:layer3-endpoints
+      optional: true
   variables:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
-  rules:
-    - changes:
-        - Layer4-Compute/**/*
-        - modules/AKS/**/*
 
 apply:layer4-compute:
   extends: .apply_template
@@ -162,27 +167,22 @@ apply:layer4-compute:
   needs:
     - job: plan:layer4-compute
       artifacts: true
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
-  rules:
-    - changes:
-        - Layer4-Compute/**/*
-        - modules/AKS/**/*
 
 # ==================== LAYER 5 - UTILS ====================
 
 plan:layer5-utils:
   extends: .plan_template
   stage: layer5-utils
+  needs:
+    - job: auth_azure
+    - job: apply:layer4-compute
+      optional: true
   variables:
     LAYER_DIR: "Layer5-utils"
     LAYER_NAME: "Layer5-Utils"
-  rules:
-    - changes:
-        - Layer5-utils/**/*
-        - modules/utils/**/*
 
 apply:layer5-utils:
   extends: .apply_template
@@ -190,11 +190,6 @@ apply:layer5-utils:
   needs:
     - job: plan:layer5-utils
       artifacts: true
-    - job: auth_azure
   variables:
     LAYER_DIR: "Layer5-utils"
     LAYER_NAME: "Layer5-Utils"
-  rules:
-    - changes:
-        - Layer5-utils/**/*
-        - modules/utils/**/*

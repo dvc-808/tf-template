@@ -32,12 +32,16 @@ resource "azurerm_kubernetes_cluster" "example" {
   identity {
     type = "SystemAssigned"
   }
+  
+  tags = var.common_tags
 }
 
 resource "azurerm_user_assigned_identity" "workload_identity" {
   name                = var.workload_identity_config.identity_name
   location            = var.location
   resource_group_name = var.resource_group_name
+  
+  tags = var.common_tags
 }
 
 resource "azurerm_federated_identity_credential" "workload_identity" {
