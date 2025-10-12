@@ -32,3 +32,10 @@ output "container_registry_login_server" {
   value       = azurerm_container_registry.acr.login_server
   description = "The login server URL for the Container Registry"
 }
+
+output "acr_token_ids" {
+  value = {
+    for k, token in azurerm_container_registry_token.acr_tokens : k => token.id
+  }
+  description = "Map of ACR token IDs for password generation"
+}

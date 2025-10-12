@@ -92,6 +92,7 @@ resource "azurerm_container_registry_scope_map" "acr_scope_maps" {
 }
 
 # Create ACR Tokens for each scope map (no expiration)
+# Note: Passwords are generated in Layer5-Secrets, not here
 resource "azurerm_container_registry_token" "acr_tokens" {
   for_each = var.acr_repositories
 
@@ -100,16 +101,6 @@ resource "azurerm_container_registry_token" "acr_tokens" {
   resource_group_name     = var.resource_group_name
   scope_map_id           = azurerm_container_registry_scope_map.acr_scope_maps[each.key].id
   enabled                = true
-}
-
-
-resource "azurerm_container_registry_token_password" "acr_token_passwords" {
-  for_each = var.acr_repositories
-  container_registry_token_id = azurerm_container_registry_token.acr_tokens[each.key].id
-
-  password1 {
-
-  }
 }
 
 resource "azurerm_storage_account" "storage" {

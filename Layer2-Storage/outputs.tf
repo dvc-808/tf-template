@@ -32,3 +32,8 @@ output "container_registry_login_server" {
   value       = module.storage.container_registry_login_server
   description = "The login server URL for the Container Registry"
 }
+
+output "acr_token_ids" {
+  value       = module.storage.acr_token_ids
+  description = "Map of ACR token IDs for password generation"
+}

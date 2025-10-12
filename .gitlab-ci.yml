@@ -44,6 +44,7 @@ before_script:
     - terraform apply -auto-approve tfplan
     - echo "✅ ${LAYER_NAME} deployment completed!"
   when: manual
+  allow_failure: false
 
 # ==================== LAYER 1 - NETWORKING ====================
 
@@ -147,7 +148,27 @@ apply:layer5:
   variables:
     LAYER_DIR: "Layer5-Secrets"
     LAYER_NAME: "Layer5-Secrets"
+# ==================== LAYER 2 - STORAGE ====================
 
+plan:layer2:
+  extends: .plan_template
+  stage: layer2-storage
+  needs:
+    - job: apply:layer1
+  variables:
+    LAYER_DIR: "Layer2-Storage"
+    LAYER_NAME: "Layer2-Storage"
+
+apply:layer2:
+  extends: .apply_template
+  stage: layer2-storage
+  needs:
+    - job: plan:layer2
+      artifacts: true
+  variables:
+    LAYER_DIR: "Layer2-Storage"
+    LAYER_NAME: "Layer2-Storage"
+    
 # ==================== LAYER 6 - UTILS ====================
 
 plan:layer6:
