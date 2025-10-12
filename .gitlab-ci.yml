@@ -110,6 +110,7 @@ plan:layer2-storage:
   stage: layer2-storage
   needs:
     - job: auth_azure
+    - job: plan:layer1-networking
     - job: apply:layer1-networking
       optional: true
   variables:
@@ -122,6 +123,8 @@ apply:layer2-storage:
   needs:
     - job: plan:layer2-storage
       artifacts: true
+    - job: apply:layer1-networking
+      optional: true
   variables:
     LAYER_DIR: "Layer2-Storage"
     LAYER_NAME: "Layer2-Storage"
@@ -133,6 +136,7 @@ plan:layer3-endpoints:
   stage: layer3-endpoints
   needs:
     - job: auth_azure
+    - job: plan:layer2-storage
     - job: apply:layer2-storage
       optional: true
   variables:
@@ -145,6 +149,8 @@ apply:layer3-endpoints:
   needs:
     - job: plan:layer3-endpoints
       artifacts: true
+    - job: apply:layer2-storage
+      optional: true
   variables:
     LAYER_DIR: "Layer3-Endpoints"
     LAYER_NAME: "Layer3-Endpoints"
@@ -156,6 +162,7 @@ plan:layer4-compute:
   stage: layer4-compute
   needs:
     - job: auth_azure
+    - job: plan:layer3-endpoints
     - job: apply:layer3-endpoints
       optional: true
   variables:
@@ -168,6 +175,8 @@ apply:layer4-compute:
   needs:
     - job: plan:layer4-compute
       artifacts: true
+    - job: apply:layer3-endpoints
+      optional: true
   variables:
     LAYER_DIR: "Layer4-Compute"
     LAYER_NAME: "Layer4-Compute"
@@ -179,6 +188,7 @@ plan:layer5-secrets:
   stage: layer5-secrets
   needs:
     - job: auth_azure
+    - job: plan:layer4-compute
     - job: apply:layer4-compute
       optional: true
   variables:
@@ -191,6 +201,8 @@ apply:layer5-secrets:
   needs:
     - job: plan:layer5-secrets
       artifacts: true
+    - job: apply:layer4-compute
+      optional: true
   variables:
     LAYER_DIR: "Layer5-Secrets"
     LAYER_NAME: "Layer5-Secrets"
@@ -202,6 +214,7 @@ plan:layer6-utils:
   stage: layer6-utils
   needs:
     - job: auth_azure
+    - job: plan:layer5-secrets
     - job: apply:layer5-secrets
       optional: true
   variables:
@@ -214,6 +227,8 @@ apply:layer6-utils:
   needs:
     - job: plan:layer6-utils
       artifacts: true
+    - job: apply:layer5-secrets
+      optional: true
   variables:
     LAYER_DIR: "Layer6-utils"
     LAYER_NAME: "Layer6-Utils"
