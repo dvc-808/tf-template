@@ -6,9 +6,6 @@ stages:
   - layer5-secrets
   - layer6-utils
 
-variables:
-  TF_STATE_NAME: default
-
 # Global before_script for Azure authentication
 before_script:
   - az account get-access-token || az login

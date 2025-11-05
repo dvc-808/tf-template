@@ -3,7 +3,7 @@ locals {
   resource_ids = {
     "keyvault" = var.key_vault_id
     "storage"  = var.storage_account_id
-    "acr"      = var.container_registry_id
+    # "acr"      = var.container_registry_id
   }
 }
 
